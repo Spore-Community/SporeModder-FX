@@ -41,6 +41,7 @@ public class AnimationEvent {
 	public static final int FLAG_CHANCE = 0x2000000;
 	public static final int FLAG_TYPE_MASK = 0x20007;
 	public static final int FLAG_STOPEFFECT_HARDSTOP = 0x10;
+	public static final int FLAG_EFFECT_UPDATEP_MASK = 0x105800;
 	public static final int FLAG_EFFECT_UPDATEPOSITION = 0x800;
 	public static final int FLAG_EFFECT_UPDATEROTATION = 0x4000;
 	public static final int FLAG_EFFECT_UPDATESCALE = 0x100000;
@@ -80,34 +81,37 @@ public class AnimationEvent {
 			FLAG_EFFECT_UPDATEROTATION | FLAG_EFFECT_UPDATESCALE | FLAG_EFFECT_UPDATEPARTICLESCALE |
 			FLAG_EFFECT_UPDATEATTRACTOR;
 	
-	// 0x10000 effect use creature color
-	// 0x200000 effect scaling enabled
+	// TODO add toArgScript() realization
+	public static final int TINT_WITH_ID_COLOR = 0x10000;	// effect use creature color
+	public static final int INIT_TRANSFORM_SCALE = 0x200000;	// effect scaling enabled
+	public static final int LIP_SYNC = 0x400;	// effect scaling enabled
 	
 	public static final int TYPE_SOUND = 0;  //TODO there's a flag to force it to be a voice
 	public static final int TYPE_EFFECT = 1;
 	public static final int TYPE_EVENTCONTROL = 2;  // uses id for action such as item_pickup_hand
-	public static final int TYPE_UNK3 = 3;  // 3 uses selector4.flags, field_44
+	public static final int TYPE_PHYSICS = 3;  // 3 uses selector4.flags, field_44
 	// stops effects and sounds
 	public static final int TYPE_STOP = 4;
 	// reassigns the parameter0 to existing effects?
-	public static final int TYPE_UNK5 = 5;
-	public static final int TYPE_SOUND2 = 6;   // ????? plays using name, not id
+	public static final int TYPE_ID_DATA = 5;
+	public static final int TYPE_AUDIO_PROPERTY = 6;   // ????? plays using name, not id
 	public static final int TYPE_FOOTSTEP = 7;
-	// type 0x20000 uses both parameters, something related with gait?
-	public static final int TYPE_UNK20000 = 0x20000;
+	// type 0x20000 uses both parameters?
+	public static final int TYPE_GAITSTYLE = 0x20000;
 	public static final int TYPE_MESSAGE = 0x20001;
+	public static final int TYPE_MASK = 0x20007;
 	
 	public static final ArgScriptEnum ENUM_TYPE = new ArgScriptEnum();
 	static {
 		ENUM_TYPE.add(TYPE_SOUND, "sound");
 		ENUM_TYPE.add(TYPE_EFFECT, "effect");
 		ENUM_TYPE.add(TYPE_EVENTCONTROL, "eventControl");
-		ENUM_TYPE.add(TYPE_UNK3, "unk3");
+		ENUM_TYPE.add(TYPE_PHYSICS, "physic");
 		ENUM_TYPE.add(TYPE_STOP, "stop");
-		ENUM_TYPE.add(TYPE_UNK5, "unk5");
-		ENUM_TYPE.add(TYPE_SOUND2, "sound2");
+		ENUM_TYPE.add(TYPE_ID_DATA, "idData");
+		ENUM_TYPE.add(TYPE_AUDIO_PROPERTY, "audioProperty");
 		ENUM_TYPE.add(TYPE_FOOTSTEP, "footstep");
-		ENUM_TYPE.add(TYPE_UNK20000, "unk20000");
+		ENUM_TYPE.add(TYPE_GAITSTYLE, "gaitStyle");
 		ENUM_TYPE.add(TYPE_MESSAGE, "message");
 	}
 	
@@ -289,13 +293,23 @@ public class AnimationEvent {
 		selectors[3].flags = 0;
 	}
 	
-	public void read(StreamReader stream) throws IOException {
+	public void read(StreamReader stream, int version) throws IOException {
 		flags = stream.readLEInt();
 		
-		for (int i = 0; i < 4; ++i) {
-			selectors[i].flags = stream.readLEInt();
-			selectors[i].selectFlags = stream.readLEInt();
-			selectors[i].selectCapability = stream.readString(StringEncoding.ASCII, 4);
+		if (11 < version) {
+			for (int i = 0; i < 4; ++i) {
+				selectors[i].flags = stream.readLEInt();
+				selectors[i].selectFlags = stream.readLEInt();
+				selectors[i].selectCapability = stream.readString(StringEncoding.ASCII, 4);
+			}
+		}
+		else if (10 <= version && version <= 11) {
+			selectors[0].flags = stream.readLEInt();	// SourceSelector
+			selectors[3].flags = stream.readLEInt();	// DestinationSelector
+			selectors[0].selectFlags = stream.readLEInt();
+			selectors[0].selectCapability = stream.readString(StringEncoding.ASCII, 4);
+			selectors[3].selectFlags = stream.readLEInt();
+			selectors[3].selectCapability = stream.readString(StringEncoding.ASCII, 4);
 		}
 		
 		int value = stream.readLEInt();
@@ -305,13 +319,20 @@ public class AnimationEvent {
 			archetype = new String(new byte[] {(byte)(value & 0xFF), (byte)((value & 0xFF00) >> 8), (byte)((value & 0xFF0000) >> 16), (byte)((value & 0xFF000000) >> 24)}, "US-ASCII");
 		}
 
-		eventGroup = stream.readLEInt();
+		if (9 < version)
+			eventGroup = stream.readLEInt();
+
 		id = stream.readLEInt();
 		long offset = stream.readLEUInt();
+
+		if (version <= 9) stream.skip(4);	// Value0 that contains... one parameter?
+
 		parameter0 = stream.readLEInt();
-		maxSqrDist = stream.readLEFloat();
-		parameter1 = stream.readLEInt();
-		predicate.read(stream);
+		if (11 < version) {
+			maxSqrDist = stream.readLEFloat();
+			parameter1 = stream.readLEInt();
+			predicate.read(stream);
+		}
 		
 		if (id != 0) {
 			stream.seek(offset);
@@ -354,6 +375,32 @@ public class AnimationEvent {
 		stream.writePadding(0x60 - 0x58);
 	}
 	
+	
+	public void fixVersion(int version) {
+		if (7 <= version && version <= 9) {
+			// in F08 build there is only one animation below 9 version,
+			// it's doesn't have any events so there is no sense to make a fix for that
+			fixVersion(0xA);
+		}
+		else if (version == 0xA || version == 0xB) {
+			int oldFlag = flags;								flags &= ~0x5800;
+			int SourceFlags = selectors[0].flags;				selectors[0].flags &= ~0x11000;
+			int oldDestinationFlags = selectors[3].flags;		selectors[3].flags &= ~0x11000;
+
+			if ((oldFlag & FLAG_EFFECT_UPDATEPOSITION) != 0) 	flags |= 0x4800;
+			if ((oldFlag & 0x1800) != 0) 						flags |= 0x1000;
+
+			if ((SourceFlags & 0x1000) != 0)					selectors[0].flags |= 0x1000;
+			if ((oldDestinationFlags & 0x1000) != 0) 			selectors[3].flags |= 0x1000;
+
+			for (int i = 1; i < 3; i++) {
+				selectors[i].flags = selectors[0].flags;
+				selectors[i].selectFlags = selectors[0].selectFlags;
+				selectors[i].selectCapability = selectors[0].selectCapability;
+			}
+		}
+	}
+
 	private void selectorToArgScript(ArgScriptWriter writer, Selector s, String name) {
 		int type = s.flags & 0xF;
 		writer.command(name).arguments(Selector.ENUM_TYPE.get(type));
