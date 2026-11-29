@@ -30,9 +30,7 @@ public class GaitPathData {
 			tanFl[0] = in.readByte();
 			tanFl[1] = in.readByte();
 			herFl = in.readLEShort();
-			if (in.readLEInt() != 0xCDCDCDCD) {
-				throw new IOException("GAIT Error: 4th spline param is not 0, file offset: " + in.getFilePointer());
-			}
+			in.skip(4);
 		}
 		
 		public void write(StreamWriter out) throws IOException

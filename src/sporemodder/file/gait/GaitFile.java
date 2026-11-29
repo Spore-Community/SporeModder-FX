@@ -13,6 +13,7 @@ import sporemodder.file.filestructures.StreamWriter;
 
 public class GaitFile {
 	private static final int VERSION = 11;
+	private static final int VERSION_DARKSPORE = 12;
 	private static final int MAGIC = 0x54494147;  //'GAIT' in little endian
 	
 	public int version = VERSION;
@@ -27,7 +28,8 @@ public class GaitFile {
 		if (in.readLEInt() != in.length())
 			throw new IOException("GAIT Error: unexpected file size, file pointer " + in.getFilePointer());
 		
-		if (in.readLEInt() != VERSION)
+		int version = in.readLEInt();
+		if (version != VERSION && version != VERSION_DARKSPORE)
 			throw new IOException("GAIT Error: unexpected version, file pointer " + in.getFilePointer());
 		
 		if (in.readLEInt() != 1)
@@ -35,6 +37,7 @@ public class GaitFile {
 		
 		int stepLengthKeysCount = in.readLEInt();
 		int gaitGroupKeysCount = in.readLEInt();
+		if (version == 12) in.readLEInt();		// count of GaitPathData?
 		
 		for (int i = 0; i < stepLengthKeysCount; i++) {
 			GaitStepLengthKey stepLengthKey = new GaitStepLengthKey();
