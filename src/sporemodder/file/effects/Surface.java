@@ -28,6 +28,7 @@ import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.argscript.ArgScriptWriter;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
+import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.util.Vector3;
 
 public class Surface {
@@ -49,7 +50,9 @@ public class Surface {
 	public float deathProbability;
 	public float pinOffset;
 	public EffectComponent collideEffect;
+	@StructureIgnore public int collideEffectIndex;
 	public EffectComponent deathEffect;
+	@StructureIgnore public int deathEffectIndex;
 	public final List<Vector3> surfacePoints = new ArrayList<Vector3>();
 	
 	public Surface(Surface other) {
@@ -76,8 +79,12 @@ public class Surface {
 		collisionRadius = in.readFloat();
 		deathProbability = in.readFloat();
 		pinOffset = in.readFloat();
-		collideEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, in.readInt());
-		deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, in.readInt());
+		collideEffectIndex = in.readInt();
+		deathEffectIndex = in.readInt();
+		if (EffectDirectory.getEFFDIRVersion() != 3) {
+			collideEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, collideEffectIndex);
+			deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, deathEffectIndex);
+		}
 
 		int count = in.readInt();
 		for (int s = 0; s < count; s++) {

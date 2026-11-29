@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import javafx.util.Pair;
 import sporemodder.file.DocumentError;
 import sporemodder.file.argscript.ArgScriptArguments;
 import sporemodder.file.argscript.ArgScriptBlock;
@@ -33,6 +34,7 @@ import sporemodder.file.argscript.ArgScriptWriter;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
 import sporemodder.file.filestructures.Structure;
+import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.file.filestructures.StructureEndian;
 import sporemodder.file.filestructures.StructureFieldEndian;
 import sporemodder.file.filestructures.StructureFieldMethod;
@@ -73,6 +75,7 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 	public String field_8 = "";
 	@StructureFieldMethod(read="readParticle", write="writeParticle")
 	public EffectComponent particle;
+	@StructureIgnore public int effectIndex;
 	public float spacing = 0.2f;
 	public int distributeLimit = -1;
 	public int region = -1;
@@ -85,6 +88,7 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 	public boolean ordered;
 	@StructureFieldMethod(read="readSelect", write="writeSelect")
 	public final List<ParticleSelectPair> particleSelect = new ArrayList<ParticleSelectPair>();
+	@StructureIgnore public final List<Pair<Integer, Float>> particleSelect_version3 = new ArrayList<Pair<Integer, Float>>();
 	public boolean selectAll;
 	
 	public SkinpaintDistributeEffect(EffectDirectory effectDirectory, int version) {
@@ -114,12 +118,13 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 	}
 
 	void readParticle(String fieldName, StreamReader in) throws IOException {
-		int index = in.readInt();
+		effectIndex = in.readInt();
+		if (EffectDirectory.getEFFDIRVersion() == 3) return;
 		
-		if (index == -1) {
+		if (effectIndex == -1) {
 			particle = null;
 		} else {
-			particle = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, index);
+			particle = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, effectIndex);
 		}
 	}
 	
@@ -135,15 +140,17 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 		int count = in.readInt();
 		for (int i = 0; i < count; i++) {
 			int index = in.readInt();
-			EffectComponent component = null;
+			if (EffectDirectory.getEFFDIRVersion() != 3) {
+				EffectComponent component = null;
 			
-			if (index == -1) {
-				component = null;
-			} else {
-				component = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, index);
+				if (index != -1) component = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, index);
+				
+				particleSelect.add(new ParticleSelectPair(component, in.readFloat()));
 			}
-			
-			particleSelect.add(new ParticleSelectPair(component, in.readFloat()));
+			else {
+				Pair<Integer, Float> pair = new Pair<Integer,Float>(index, in.readFloat());
+				particleSelect_version3.add(pair);
+			}
 		}
 	}
 	
@@ -388,6 +395,20 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 	@Override
 	public void write(StreamWriter stream) throws IOException {
 		STRUCTURE_METADATA.write(this, stream);
+	}
+
+	@Override
+	public void addComponentEffect() {
+		particle = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, effectIndex);
+		for (Pair<Integer, Float> pair : particleSelect_version3) {
+			int index = pair.getKey();
+			float prob = pair.getValue();
+			EffectComponent component = null;
+			
+			if (index != -1) component = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, index);
+				
+			particleSelect.add(new ParticleSelectPair(component, prob));
+		}
 	}
 
 	@Override

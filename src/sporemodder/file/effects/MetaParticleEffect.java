@@ -39,6 +39,7 @@ import sporemodder.file.filestructures.Structure;
 import sporemodder.file.filestructures.StructureEndian;
 import sporemodder.file.filestructures.StructureFieldEndian;
 import sporemodder.file.filestructures.StructureFieldMethod;
+import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.file.filestructures.StructureLength;
 import sporemodder.file.filestructures.StructureUnsigned;
 import sporemodder.file.filestructures.metadata.StructureMetadata;
@@ -147,8 +148,10 @@ public class MetaParticleEffect extends EffectComponent {
 	
 	@StructureFieldMethod(read="readEffect", write="writeEffect")
 	public EffectComponent component;
+	@StructureIgnore public int componentIndex;
 	@StructureFieldMethod(read="readDeathEffect", write="writeDeathEffect")
 	public EffectComponent deathEffect;
+	@StructureIgnore public int deafthEffectIndex;
 	@StructureUnsigned(8) public int alignMode;
 	
 	@StructureFieldEndian(StructureEndian.LITTLE_ENDIAN) public final float[] directionForcesSum = new float[3];
@@ -337,13 +340,15 @@ public class MetaParticleEffect extends EffectComponent {
 	}
 	
 	void readEffect(String fieldName, StreamReader in) throws IOException {
-		int index = in.readInt();
-		int typeCode = in.readInt();
+		componentIndex = in.readInt();
+		if (EffectDirectory.getEFFDIRVersion() != 3) {
+			int typeCode = in.readInt();
 		
-		if (index == -1) {
-			component = null;
-		} else {
-			component = effectDirectory.getEffect(typeCode, index);
+			if (componentIndex == -1) {
+				component = null;
+			} else {
+				component = effectDirectory.getEffect(typeCode, componentIndex);
+			}
 		}
 	}
 	
@@ -359,12 +364,13 @@ public class MetaParticleEffect extends EffectComponent {
 	}
 	
 	void readDeathEffect(String fieldName, StreamReader in) throws IOException {
-		int index = in.readInt();
-		
-		if (index == -1) {
-			deathEffect = null;
-		} else {
-			deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, index);
+		deafthEffectIndex = in.readInt();
+		if (EffectDirectory.getEFFDIRVersion() != 3) {
+			if (deafthEffectIndex == -1) {
+				deathEffect = null;
+			} else {
+				deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, deafthEffectIndex);
+			}
 		}
 	}
 	
@@ -1464,6 +1470,16 @@ public class MetaParticleEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		component = componentIndex == -1 ? null : effectDirectory.getEffect(VisualEffect.TYPE_CODE, componentIndex);
+		deathEffect = deafthEffectIndex == -1 ? null : effectDirectory.getEffect(VisualEffect.TYPE_CODE, deafthEffectIndex);
+		for (Surface s : surfaces) {
+			s.collideEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, s.collideEffectIndex);
+			s.deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, s.deathEffectIndex);
+		}
+	}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

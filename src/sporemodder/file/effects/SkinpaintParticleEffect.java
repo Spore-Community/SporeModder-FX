@@ -38,6 +38,7 @@ import sporemodder.file.filestructures.Structure;
 import sporemodder.file.filestructures.StructureEndian;
 import sporemodder.file.filestructures.StructureFieldEndian;
 import sporemodder.file.filestructures.StructureFieldMethod;
+import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.file.filestructures.StructureLength;
 import sporemodder.file.filestructures.metadata.StructureMetadata;
 import sporemodder.util.ColorRGB;
@@ -166,6 +167,7 @@ public class SkinpaintParticleEffect extends EffectComponent {
 	@StructureLength.Value(32) public final List<Integer> brushes = new ArrayList<Integer>();  // 0x04
 	@StructureFieldMethod(read="readChain", write="writeChain")
 	public EffectComponent chainParticles;  // 0x18  // index to another SkinpaintParticle effect
+	@StructureIgnore public int chainIndex;
 	public int flags;
 	@StructureFieldEndian(StructureEndian.LITTLE_ENDIAN) public final float[] diffuseColor = new float[3];
 	public byte diffuseColorIndex;  // 0x2C
@@ -237,12 +239,13 @@ public class SkinpaintParticleEffect extends EffectComponent {
 	}
 	
 	void readChain(String fieldName, StreamReader in) throws IOException {
-		int index = in.readInt();
-		
-		if (index == -1) {
+		chainIndex = in.readInt();
+		if (EffectDirectory.getEFFDIRVersion() == 3) return;
+
+		if (chainIndex == -1) {
 			chainParticles = null;
 		} else {
-			chainParticles = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, index);
+			chainParticles = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, chainIndex);
 		}
 	}
 	
@@ -915,6 +918,11 @@ public class SkinpaintParticleEffect extends EffectComponent {
 	@Override
 	public void write(StreamWriter stream) throws IOException {
 		STRUCTURE_METADATA.write(this, stream);
+	}
+	
+	@Override
+	public void addComponentEffect() {
+		chainParticles = effectDirectory.getEffect(TYPE_CODE, chainIndex);
 	}
 
 	@Override

@@ -48,6 +48,8 @@ public abstract class EffectComponent implements EffectFileElement {
 	public abstract void copy(EffectComponent component);
 
 	public abstract EffectComponentFactory getFactory();
+
+	public abstract void addComponentEffect();
 	
 	@Override public boolean isEffectComponent() {
 		return true;

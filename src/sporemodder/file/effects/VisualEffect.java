@@ -444,6 +444,13 @@ public class VisualEffect extends EffectComponent {
 		
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		for (VisualEffectBlock block : blocks) {
+			block.component = effectDirectory.getEffect(block.blockType, block.blockIndex);
+		}
+	}
+
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

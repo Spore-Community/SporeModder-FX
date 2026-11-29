@@ -235,6 +235,15 @@ public class TerrainDistributeEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		for (TerrainDistributeLevel l : levels) {
+			for (TerrainDistEffect d : l.effects) {
+				d.effect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, d.effectIndex);
+			}
+		}
+	}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

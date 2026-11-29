@@ -24,6 +24,7 @@ import java.util.List;
 
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
+import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.file.argscript.ArgScriptEnum;
 import sporemodder.file.argscript.ArgScriptWriter;
 
@@ -54,6 +55,7 @@ public class TerrainDistributeLevel {
 	
 	public static class TerrainDistEffect {
 		public EffectComponent effect;  // 0x00
+		@StructureIgnore public int effectIndex;
 		public final float[] heightRange = {0, Float.MAX_VALUE};  // 0x04
 		public int type = -1;  // 0x0C
 		public int resource = -1;  // 0x0D
@@ -71,7 +73,9 @@ public class TerrainDistributeLevel {
 }
 		
 		public void read(StreamReader in, EffectDirectory effectDirectory) throws IOException {
-			effect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, in.readInt());
+			effectIndex = in.readInt();
+			if (EffectDirectory.getEFFDIRVersion() != 3)
+				effect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, effectIndex);
 			heightRange[0] = in.readFloat();
 			heightRange[1] = in.readFloat();
 			type = in.readByte();
