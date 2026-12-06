@@ -162,7 +162,7 @@ public class GaitPathData {
 		for (GaitPathBndKey key : bndKeys) key.write(out);
 	}
 	
-	private static void splineParamsToArgScript(ArgScriptWriter writer, GaitSplineParams ... params) {
+	public static void splineParamsToArgScript(ArgScriptWriter writer, GaitSplineParams ... params) {
 		writer.command("spl");
 		for (GaitSplineParams param : params) writer.floats(param.spl);
 		
