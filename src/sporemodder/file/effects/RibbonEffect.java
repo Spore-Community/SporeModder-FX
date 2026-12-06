@@ -31,9 +31,11 @@ import sporemodder.file.argscript.ArgScriptLine;
 import sporemodder.file.argscript.ArgScriptParser;
 import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.argscript.ArgScriptWriter;
+import sporemodder.file.filestructures.Stream;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
 import sporemodder.file.filestructures.Structure;
+import sporemodder.file.filestructures.StructureCondition;
 import sporemodder.file.filestructures.StructureEndian;
 import sporemodder.file.filestructures.StructureFieldEndian;
 import sporemodder.file.filestructures.StructureLength;
@@ -93,6 +95,7 @@ public class RibbonEffect extends EffectComponent {
 	public int tileUV = -1;  // 0xFFFFFFFF
 	public float slipCurveSpeed = -999f;  //?
 	public float slipUVSpeed = 0.0f;  // ?
+	@StructureCondition("readAnimUV") public float animUV = 1.0f;
 	@StructureFieldEndian(StructureEndian.LITTLE_ENDIAN) public final float[] directionForcesSum = new float[3];
 	public float windStrength;
 	public float gravityStrength;
@@ -149,7 +152,7 @@ public class RibbonEffect extends EffectComponent {
 	protected static class Parser extends EffectBlockParser<RibbonEffect> {
 		@Override
 		protected RibbonEffect createEffect(EffectDirectory effectDirectory) {
-			return new RibbonEffect(effectDirectory, FACTORY.getMaxVersion());
+			return new RibbonEffect(effectDirectory, FACTORY.getMinVersion());
 		}
 		
 		@Override
@@ -556,7 +559,7 @@ public class RibbonEffect extends EffectComponent {
 
 		@Override
 		public int getMaxVersion() {
-			return 1;
+			return 2;
 		}
 		
 		@Override
@@ -586,6 +589,10 @@ public class RibbonEffect extends EffectComponent {
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;
+	}
+
+	boolean readAnimUV(String fieldName, Stream stream) {
+		return version >= 2;
 	}
 	
 	@Override
@@ -649,6 +656,7 @@ public class RibbonEffect extends EffectComponent {
 		writer.command("slipCurve").arguments((flags & FLAGS_SLIP_CURVE) != 0);
 		if (slipCurveSpeed != -999.0f) writer.option("speed").floats(slipCurveSpeed);
 		if (tileUV != -1) writer.command("tileUV").ints(tileUV);
+		if (version >= 2 && animUV != 1.0f) writer.command("animUV").floats(animUV);
 		
 		if (!texture.isDefault()) {
 			texture.toArgScript(texture.drawMode == TextureSlot.DRAWMODE_NONE ? "material" : "texture", writer);

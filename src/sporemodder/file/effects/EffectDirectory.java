@@ -129,6 +129,9 @@ public class EffectDirectory {
 		addFactory(MixEventEffect.FACTORY);
 		
 		addFactory(TextEffect.FACTORY);
+		addFactory(LabsBeamEffect.FACTORY);
+		addFactory(LabsModelEffect.FACTORY);
+		addFactory(LabsCreatureEffect.FACTORY);
 	}
 	
 	private static final EffectResourceFactory[] resourceFactories = new EffectResourceFactory[MAX_RESOURCECODE];

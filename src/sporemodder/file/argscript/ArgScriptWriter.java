@@ -266,6 +266,11 @@ public class ArgScriptWriter {
 		return this;
 	}
 	
+	public ArgScriptWriter vector4s(List<Vector4> values) {
+		for (Vector4 value : values) vector4(value);
+		return this;
+	}
+	
 	public ArgScriptWriter colors(List<ColorRGB> values) {
 		for (ColorRGB value : values) color(value);
 		return this;
