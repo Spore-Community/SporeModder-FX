@@ -140,7 +140,7 @@ public class EffectDirectory {
 	}
 	
 	
-	private static int version = SUPPORTED_VERSION;
+	private int version = SUPPORTED_VERSION;
 	private final List<List<EffectComponent>> components = new ArrayList<List<EffectComponent>>(MAX_TYPECODE);
 	private final List<List<EffectResource>> resources = new ArrayList<List<EffectResource>>(MAX_RESOURCECODE);
 	
@@ -842,7 +842,7 @@ public class EffectDirectory {
 		for (int i = 0; i < dest.length; ++i) dest[i] = source[i];
 	}
 
-	public static int getEFFDIRVersion() {
+	public int getVersion() {
 		return version;
 	}
 	

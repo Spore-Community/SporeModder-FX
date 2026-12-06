@@ -240,7 +240,7 @@ public class SkinpaintParticleEffect extends EffectComponent {
 	
 	void readChain(String fieldName, StreamReader in) throws IOException {
 		chainIndex = in.readInt();
-		if (EffectDirectory.getEFFDIRVersion() == 3) return;
+		if (effectDirectory.getVersion() == 3) return;
 
 		if (chainIndex == -1) {
 			chainParticles = null;

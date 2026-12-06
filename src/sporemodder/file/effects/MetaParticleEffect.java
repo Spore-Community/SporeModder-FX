@@ -341,7 +341,7 @@ public class MetaParticleEffect extends EffectComponent {
 	
 	void readEffect(String fieldName, StreamReader in) throws IOException {
 		componentIndex = in.readInt();
-		if (EffectDirectory.getEFFDIRVersion() != 3) {
+		if (effectDirectory.getVersion() != 3) {
 			int typeCode = in.readInt();
 		
 			if (componentIndex == -1) {
@@ -365,7 +365,7 @@ public class MetaParticleEffect extends EffectComponent {
 	
 	void readDeathEffect(String fieldName, StreamReader in) throws IOException {
 		deafthEffectIndex = in.readInt();
-		if (EffectDirectory.getEFFDIRVersion() != 3) {
+		if (effectDirectory.getVersion() != 3) {
 			if (deafthEffectIndex == -1) {
 				deathEffect = null;
 			} else {

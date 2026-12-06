@@ -33,7 +33,6 @@ import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.argscript.ArgScriptWriter;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
-import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.util.ColorRGB;
 import sporemodder.util.Transform;
 
@@ -88,7 +87,7 @@ public class DistributeEffect extends EffectComponent {
 	public int flags;
 	public int density = 1;
 	public EffectComponent component;
-	@StructureIgnore public int componentIndex;
+	public int componentIndex;
 	public int start;
 	public byte sourceType;  // byte
 	public float sourceScale = 1.0f;
@@ -195,7 +194,7 @@ public class DistributeEffect extends EffectComponent {
 		flags = in.readInt();
 		density = in.readInt();
 		componentIndex = in.readInt();
-		if (EffectDirectory.getEFFDIRVersion() != 3)
+		if (effectDirectory.getVersion() != 3)
 			component = effectDirectory.getEffect(in.readByte(), componentIndex);
 		start = in.readInt();
 		sourceType = in.readByte();

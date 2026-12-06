@@ -119,7 +119,7 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 
 	void readParticle(String fieldName, StreamReader in) throws IOException {
 		effectIndex = in.readInt();
-		if (EffectDirectory.getEFFDIRVersion() == 3) return;
+		if (effectDirectory.getVersion() == 3) return;
 		
 		if (effectIndex == -1) {
 			particle = null;
@@ -140,7 +140,7 @@ public class SkinpaintDistributeEffect extends EffectComponent {
 		int count = in.readInt();
 		for (int i = 0; i < count; i++) {
 			int index = in.readInt();
-			if (EffectDirectory.getEFFDIRVersion() != 3) {
+			if (effectDirectory.getVersion() != 3) {
 				EffectComponent component = null;
 			
 				if (index != -1) component = effectDirectory.getEffect(SkinpaintParticleEffect.TYPE_CODE, index);

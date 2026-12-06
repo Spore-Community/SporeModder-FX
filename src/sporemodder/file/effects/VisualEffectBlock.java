@@ -156,7 +156,7 @@ public class VisualEffectBlock {
 	@SuppressWarnings("unused")
 	private void readComponent(String fieldName, StreamReader in) throws IOException {
 		blockIndex = in.readInt();
-		if (EffectDirectory.getEFFDIRVersion() != 3)
+		if (effectDirectory.getVersion() != 3)
 			component = effectDirectory.getEffect(blockType, blockIndex);
 	}
 	

@@ -154,7 +154,7 @@ public class ScreenEffect extends EffectComponent {
 	public float falloff;
 	public float distanceBase;
 	public final ResourceID texture = new ResourceID();
-	@StructureCondition("isEFFDIR4") public short layer;
+	@StructureCondition("isVersion4") public short layer;
 	@StructureLength.Value(32) public final List<ScreenFilter> filters = new ArrayList<ScreenFilter>();
 	@StructureLength.Value(32) public final List<TemporaryFilterBuffer> filterBuffers = new ArrayList<TemporaryFilterBuffer>();
 	@StructureLength.Value(32) public final List<Float> paramsFloat = new ArrayList<Float>();
@@ -695,8 +695,8 @@ public class ScreenEffect extends EffectComponent {
 		return FACTORY;
 	}
 
-	boolean isEFFDIR4(String fieldName, Stream stream) {
-		return EffectDirectory.getEFFDIRVersion() == 4;
+	boolean isVersion4(String fieldName, Stream stream) {
+		return effectDirectory.getVersion() == 4;
 	}
 	
 	@Override

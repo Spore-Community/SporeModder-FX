@@ -19,7 +19,6 @@
 package sporemodder.file.effects;
 
 import java.io.IOException;
-import java.security.PublicKey;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +33,6 @@ import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.argscript.ArgScriptWriter;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
-import sporemodder.file.filestructures.StructureIgnore;
 import sporemodder.util.ColorRGB;
 import sporemodder.util.Transform;
 
@@ -132,7 +130,7 @@ public class GameModelEffect extends EffectComponent {
 	
 	public static class ModelSplitter {
 		public EffectResource splitterKernel;
-		@StructureIgnore public int splitterKernelIdx;
+		public int splitterKernelIdx;
 		public int splitType;  // byte
 		public int preference;  // byte
 		
@@ -148,7 +146,7 @@ public class GameModelEffect extends EffectComponent {
 	public static class ModelSplit {
 		public int type;  // byte
 		public EffectComponent splitter;  // can point to a metaParticle too
-		@StructureIgnore public int splitterInedx;
+		public int splitterInedx;
 		public final Transform transform = new Transform();
 		public final List<Integer> splitterIndices = new ArrayList<Integer>();  // it does something weird to it
 		public final float[] origin = new float[3];
@@ -234,7 +232,7 @@ public class GameModelEffect extends EffectComponent {
 		for (int i = 0; i < count; i++) {
 			ModelSplitter object = new ModelSplitter();
 			object.splitterKernelIdx = in.readInt();
-			if (EffectDirectory.getEFFDIRVersion() != 3)
+			if (effectDirectory.getVersion() != 3)
 				object.splitterKernel = effectDirectory.getResource(SplitterResource.TYPE_CODE, object.splitterKernelIdx);
 			object.splitType = in.readByte();
 			object.preference = in.readByte();
@@ -248,7 +246,7 @@ public class GameModelEffect extends EffectComponent {
 			
 			object.type = in.readByte();
 			object.splitterInedx = in.readInt();
-			if (EffectDirectory.getEFFDIRVersion() != 3) {
+			if (effectDirectory.getVersion() != 3) {
 				if (object.type == SPLIT_CONTROL) {
 					object.splitter = effectDirectory.getEffect(MetaParticleEffect.TYPE_CODE, object.splitterInedx);
 				} else {

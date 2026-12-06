@@ -32,14 +32,13 @@ import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.argscript.ArgScriptWriter;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
-import sporemodder.file.filestructures.StructureIgnore;
 
 public class SequenceEffect extends EffectComponent {
 	
 	public static class SequenceInstance {
 		public final float[] timeRange = {-1, -1};
 		public EffectComponent effect;
-		@StructureIgnore public int effectIdx;	// for 3 version
+		public int effectIdx;	// for 3 version
 		
 		public SequenceInstance() {};
 		public SequenceInstance(EffectComponent effect, float[] timeRange) {
@@ -91,7 +90,7 @@ public class SequenceEffect extends EffectComponent {
 			instance.timeRange[0] = in.readLEFloat();
 			instance.timeRange[1] = in.readLEFloat();
 			instance.effectIdx = in.readInt();
-			if (EffectDirectory.getEFFDIRVersion() != 3)
+			if (effectDirectory.getVersion() != 3)
 				instance.effect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, instance.effectIdx);
 			instances.add(instance);
 		}
