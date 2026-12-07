@@ -160,6 +160,7 @@ public class RibbonEffect extends EffectComponent {
 			if (line.hasFlag("ignoreRigid")) {
 				effect.flags |= FLAGS_IGNORE_RIGID;
 			}
+			effect.version = line.hasFlag("darkspore") ? FACTORY.getMaxVersion() : FACTORY.getMinVersion();
 		}
 
 		@Override
@@ -609,6 +610,7 @@ public class RibbonEffect extends EffectComponent {
 	public void toArgScript(ArgScriptWriter writer) {
 		writer.command(KEYWORD).arguments(name);
 		writer.flag("ignoreRigid", (flags & FLAGS_IGNORE_RIGID) != 0);
+		writer.flag("darkspore", version == FACTORY.getMaxVersion());
 		writer.startBlock();
 		
 		if ((flags & ~MASK_FLAGS) != 0) writer.command("flags").arguments(HashManager.get().hexToString(flags & ~MASK_FLAGS));

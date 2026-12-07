@@ -140,6 +140,7 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 		@Override
 		public void parse(ArgScriptLine line) {
 			SkinpaintSettingsEffect effect = new SkinpaintSettingsEffect(data.getEffectDirectory(), 3);
+			effect.version = line.hasFlag("darkspore") ? FACTORY.getMaxVersion() : 3;
 			ArgScriptArguments args = new ArgScriptArguments();
 			Number value = null;
 			boolean specCleared = false;
@@ -341,12 +342,22 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 
 	@Override
 	public void write(StreamWriter stream) throws IOException {
-		STRUCTURE_METADATA.write(this, stream);
+		if (version == FACTORY.getMaxVersion()) {
+			stream.writeInt(flags);
+			stream.writeInt(diffuseColorIndex);
+			diffuseColor.writeLE(stream);
+			stream.writeLEFloats(specBump);
+			stream.writeFloat(gloss);
+			stream.writeFloat(phong);
+			stream.writeFloat(partBumpScale);
+			stream.writeFloat(partSpecScale);
+		} else STRUCTURE_METADATA.write(this, stream);
 	}
 
 	@Override
 	public void toArgScript(ArgScriptWriter writer) {
 		writer.command(KEYWORD);
+		writer.flag("darkspore", version == FACTORY.getMaxVersion());
 		
 		if ((flags & FLAG_DIFFUSE) == FLAG_DIFFUSE) {
 			writer.option("diffuse");

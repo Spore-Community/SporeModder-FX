@@ -169,7 +169,23 @@ public class LightEffect extends EffectComponent {
 		out.writeInt(size.size());
 		for (float f : size) out.writeFloat(f);
 		
-		out.writeFloat(spotWidthPenumbra);
+		if (version == 4) {
+			diffuseColor.writeLE(out);
+			specularColor.writeLE(out);
+			bumpColor.writeLE(out);
+			out.writeFloat(range);
+			out.writeFloats(rangeExtend);
+			out.writeFloat(spotWidth);
+			out.writeFloat(spotWidthPenumbra);
+			out.writeFloat(falloff);
+			texture.write(out);
+			out.writeByte(tileUV[0]);
+			out.writeByte(tileUV[0]);
+			out.writeByte(frameStart);
+			out.writeByte(frameCount);
+			out.writeByte(frameRandom);
+			out.writeFloat(frameSpeed);
+		} else out.writeFloat(spotWidthPenumbra);
 	}
 	
 	// Darkspore address 00cbf770
@@ -181,7 +197,7 @@ public class LightEffect extends EffectComponent {
 
 		@Override
 		protected void additionalLineParsing(ArgScriptLine line) {
-			effect.version = line.hasFlag("darkspore") ? 4 : 2;
+			effect.version = line.hasFlag("darkspore") ? FACTORY.getMaxVersion() : 2;
 		}
 
 		@Override
@@ -402,7 +418,7 @@ public class LightEffect extends EffectComponent {
 	
 	@Override
 	public void toArgScript(ArgScriptWriter writer) {
-		writer.command(KEYWORD).arguments(name).flag("darkspore", version == 4).startBlock();
+		writer.command(KEYWORD).arguments(name).flag("darkspore", version == FACTORY.getMaxVersion()).startBlock();
 		
 		writer.command("type").arguments(ENUM_TYPE.get(type));
 		
