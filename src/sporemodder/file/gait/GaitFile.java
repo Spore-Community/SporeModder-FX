@@ -51,12 +51,11 @@ public class GaitFile {
 			gaitGroupKey.read(in);
 			gaitGroupKeys.add(gaitGroupKey);
 		}
-		if (version == VERSION_DARKSPORE) {
-			for (int i = 0; i < rootMovementKeysCount; i++) {
-				GaitRootMovementKey rootMovementKey = new GaitRootMovementKey();
-				rootMovementKey.read(in);
-				rootMovementKeys.add(rootMovementKey);
-			}
+
+		for (int i = 0; i < rootMovementKeysCount; i++) {
+			GaitRootMovementKey rootMovementKey = new GaitRootMovementKey();
+			rootMovementKey.read(in);
+			rootMovementKeys.add(rootMovementKey);
 		}
 		
 	}
@@ -69,6 +68,10 @@ public class GaitFile {
 		
 		out.writeLEInt(stepLengthKeys.size());
 		out.writeLEInt(gaitGroupKeys.size());
+
+		if (version == VERSION_DARKSPORE) {
+			out.writeLEInt(rootMovementKeys.size());
+		}
 		
 		for (GaitStepLengthKey f : stepLengthKeys) {
 			f.write(out);
@@ -77,6 +80,7 @@ public class GaitFile {
 		for (GaitGroupKey f : gaitGroupKeys) {
 			f.write(out);
 		}
+
 		if (version == VERSION_DARKSPORE) {
 			for (GaitRootMovementKey f : rootMovementKeys) {
 				f.write(out);
@@ -100,6 +104,7 @@ public class GaitFile {
 			f.toArgScript(writer);
 			writer.blankLine();
 		}
+
 		if (version == VERSION_DARKSPORE) {
 			for (GaitRootMovementKey f : rootMovementKeys) {
 				f.toArgScript(writer);
@@ -110,6 +115,7 @@ public class GaitFile {
 	public void clear() {
 		stepLengthKeys.clear();
 		gaitGroupKeys.clear();
+		rootMovementKeys.clear();
 	}
 	
 	public ArgScriptWriter toArgScript() {
@@ -134,9 +140,9 @@ public class GaitFile {
 			}
 		}));
 		
+		stream.addParser("rootMovementKey", GaitRootMovementKey.createArgScriptBlock(rootMovementKeys));
 		stream.addParser("stepLengthKey", GaitStepLengthKey.createArgScriptBlock(stepLengthKeys));
 		stream.addParser("gaitGroupKey", GaitGroupKey.createArgScriptBlock(gaitGroupKeys));
-		stream.addParser("rootMovementKey", GaitRootMovementKey.createArgScriptBlock(rootMovementKeys));
 		
 		return stream;
 	}

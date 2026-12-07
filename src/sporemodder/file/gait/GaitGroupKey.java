@@ -89,7 +89,7 @@ public class GaitGroupKey {
 		}
 		for (int i = 0; i < pathDataCount; i++) {
 			GaitPathData path = new GaitPathData();
-			path.read(in);
+			path.read(in, true);
 			pathData.add(path);
 		}
 	}
@@ -134,7 +134,7 @@ public class GaitGroupKey {
 		}
 		
 		for (int i = 0; i < pathData.size(); i++) {
-			pathData.get(i).write(out);
+			pathData.get(i).write(out, true);
 		}
 	}
 	

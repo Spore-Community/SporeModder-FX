@@ -126,11 +126,12 @@ public class GaitPathData {
 	public final List<GaitPathRotKey> rotKeys = new ArrayList<>();
 	public final List<GaitPathBndKey> bndKeys = new ArrayList<>();
 	
-	public void read(StreamReader in) throws IOException
+	public void read(StreamReader in, boolean readBndKeys) throws IOException
 	{
 		int numPosKeys = in.readLEInt();
 		int numRotKeys = in.readLEInt();
 		int numBndKeys = in.readLEInt();
+		if (!readBndKeys) numBndKeys = 0;
 		
 		for (int i = 0; i < numPosKeys; i++) {
 			GaitPathPosKey key = new GaitPathPosKey();
@@ -151,7 +152,7 @@ public class GaitPathData {
 		}
 	}
 	
-	public void write(StreamWriter out) throws IOException
+	public void write(StreamWriter out, boolean readBndKeys) throws IOException
 	{
 		out.writeLEInt(posKeys.size());
 		out.writeLEInt(rotKeys.size());
@@ -159,10 +160,10 @@ public class GaitPathData {
 		
 		for (GaitPathPosKey key : posKeys) key.write(out);
 		for (GaitPathRotKey key : rotKeys) key.write(out);
-		for (GaitPathBndKey key : bndKeys) key.write(out);
+		if (readBndKeys) for (GaitPathBndKey key : bndKeys) key.write(out);
 	}
 	
-	public static void splineParamsToArgScript(ArgScriptWriter writer, GaitSplineParams ... params) {
+	private static void splineParamsToArgScript(ArgScriptWriter writer, GaitSplineParams ... params) {
 		writer.command("spl");
 		for (GaitSplineParams param : params) writer.floats(param.spl);
 		
