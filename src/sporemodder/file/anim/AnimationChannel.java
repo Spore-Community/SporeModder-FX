@@ -331,7 +331,96 @@ public class AnimationChannel {
 	}
 	
 	public void fixVersion(int version) {
-		if (version >= 0xF && version <= 0x12) {
+		if (version == 0x7) {
+			for (AnimationComponentData comp : components) {
+				if (comp.getType() == PosComponent.TYPE) {
+					int index = 0;
+					if (keyframeCount > 3) {
+						index = 2;
+						for (; index < keyframeCount - 3; ++index) {
+							PosComponent k = (PosComponent) comp.keyframes.get(index);
+							k.weight = 1;
+						}
+					}
+					for (; index < keyframeCount; ++index) {
+						PosComponent k = (PosComponent) comp.keyframes.get(index);
+						k.weight = 1;
+					}
+				}
+				else if (comp.getType() == RotComponent.TYPE) {
+					int index = 0;
+					if (keyframeCount > 3) {
+						index = 2;
+						for (; index < keyframeCount - 3; ++index) {
+							RotComponent k = (RotComponent) comp.keyframes.get(index);
+							k.weight = 1;
+						}
+					}
+					for (; index < keyframeCount; ++index) {
+						RotComponent k = (RotComponent) comp.keyframes.get(index);
+						k.weight = 1;
+					}
+				}
+			}
+			fixVersion(0x8);
+		}
+		else if (version == 8 || version == 9) {
+			// version 8 set 0 to 114h field that doesn't uses in decode-encode methods;
+			// version 9 fixes events only.
+			fixVersion(0xA);
+		}
+		if (version == 0xA) {
+			// changing 118h value first, then fix channels
+
+			bindFlags &= ~0x2;
+			if ((bindFlags & BIND_FLAG_REQUIRE) != 0) {
+				bindFlags &= ~BIND_FLAG_REQUIRE;
+				for (AnimationComponentData comp : components) {
+					if (comp.getType() == InfoComponent.TYPE) {
+						for (int i = 0; i < keyframeCount; ++i) {
+							InfoComponent k = (InfoComponent) comp.keyframes.get(i);
+							k.flags |= 2;
+						}
+					}
+				}
+			}
+			fixVersion(0xB);
+		}
+		if (0xB <= version && version <= 0xD) {
+			// version 0xB fixes events only;
+			// version 0xC fixes blendGroup in Infocomponents;
+			// version 0xD adds 0xAC bytes to the animation file that uses for predicate field, while remain bytes
+			// are not used. After resizing it's fixes offset pointers in array pointers, which at the end of the file
+			fixVersion(0xE);
+		}
+		else if (version == 0xE) {
+			if ((primaryContext.flags & SELECT_TYPE_FLAG_MASK) == 0 && (primaryContext.id == 0x746f6f72)) {
+				primaryContext.flags &= ~SELECT_TYPE_NOCAP;
+				primaryContext.flags |= 1;
+				primaryContext.id = 0;
+			}
+			if ((secondaryContext.flags & SELECT_TYPE_FLAG_MASK) == 0 && (secondaryContext.id == 0x746f6f72)) {
+				secondaryContext.flags &= ~SELECT_TYPE_NOCAP;
+				secondaryContext.flags |= 1;
+				secondaryContext.id = 0;
+			}
+			bindFlags &= ~BIND_FLAG_EVENT;
+
+			for (AnimationComponentData comp : components) {
+				if (comp.getType() == InfoComponent.TYPE) {
+					for (int i = 0; i < keyframeCount; ++i) {
+						InfoComponent k = (InfoComponent) comp.keyframes.get(i);
+						if (k.eventCount != 0) {
+							bindFlags |= BIND_FLAG_EVENT;
+						}
+					}
+					break;
+				}
+			}
+
+			fixVersion(0xF);
+		}
+		else if (version >= 0xF && version <= 0x12) {
 			fixVersion(0x13);
 			
 			float epsilon = 0.000001f;
@@ -355,14 +444,12 @@ public class AnimationChannel {
 				if (comp.getType() == RotComponent.TYPE) {
 					int flags = 0;
 					
-					if ((movementFlags & 1) != 0 && (movementFlags & 6) != 0) {
-						if (movementFlags == 2 || (comp.flags & 0x40) != 0) {
-							flags = movementFlags + 0x40;
-						}
+					if ((movementFlags & 1) == 0 || (movementFlags & 6) == 0) {
+						if ((comp.flags & 0x20) != 0) flags = 0x20;
 					}
-					else if ((comp.flags & 0x20) != 0) flags = 0x20;
-					
-					comp.flags &= 0x60;
+					else if (movementFlags == 2 && (comp.flags & 0x40) != 0) flags = 0x40;
+
+					comp.flags &= ~0x60;
 					comp.flags |= flags;
 				}
 			}
@@ -387,7 +474,7 @@ public class AnimationChannel {
 					} else {
 						// This deform is not used by the capability, disable it
 						comp.id = 0;
-						comp.flags &= ~AnimationComponentData.FLAG_USED;
+						comp.flags &= ~0x50;
 					}
 					
 					++rbIndex;
@@ -396,6 +483,9 @@ public class AnimationChannel {
 					if ((movementFlags & 1) != 0) {
 						comp.flags &= ~0xC0;
 					}
+				}
+				else if (type == InfoComponent.TYPE) {
+					comp.flags &= ~AnimationComponentData.FLAG_RELATIVE;
 				}
 			}
 			
@@ -407,7 +497,7 @@ public class AnimationChannel {
 				for (AnimationComponentData comp : components) {
 					if (comp.getType() == InfoComponent.TYPE) {
 						for (AbstractComponentKeyframe k : comp.keyframes) {
-							((InfoComponent) k).flags &= ~3;
+							((InfoComponent) k).flags &= ~0x2;
 						}
 					}
 				}

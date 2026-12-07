@@ -36,8 +36,8 @@ public class SPAnimation {
 
 	private static final int MAGIC = 0x4D494E41;
 	private static final int VERSION = 0x19;
-	private static final int MIN_VERSION = 0x14;
-	private static final int MAX_PATH = 256;
+	private static final int MIN_VERSION = 0x7;
+	private static final int MAX_PATH = 260;
 	
 	public final List<AnimationChannel> channels = new ArrayList<>();
 	public float length;
@@ -46,7 +46,10 @@ public class SPAnimation {
 	
 	// Used for parsing
 	public final Map<String, AnimationEvent> eventMap = new HashMap<>();
-	
+
+	// for fixupVersion12
+	private int iBlendGroup = -1;
+
 	public void read(StreamReader stream) throws IOException {
 		int magic = stream.readLEInt();
 		if (magic != MAGIC) {
@@ -85,7 +88,9 @@ public class SPAnimation {
 		// 150h: pointer to an array pointers, at the end of the file (but before vfx). They point to all the pointers?
 		
 		stream.seek(0x154);
-		predicate.read(stream);
+
+		if (version > 0xC)
+			predicate.read(stream);
 		
 		for (int i = 0; i < channelCount; ++i) {
 			data.setPointer(channelPtr);
@@ -101,7 +106,7 @@ public class SPAnimation {
 			stream.seek(eventPtr + i*0x60);
 			
 			AnimationEvent event = new AnimationEvent();
-			event.read(stream);
+			event.read(stream, version);
 			eventList.add(event);
 		}
 		
@@ -109,9 +114,63 @@ public class SPAnimation {
 	}
 	
 	public void fixVersion(int version) {
-		for (AnimationChannel c : channels) {
+		for (int i = 0; i < channels.size(); i++) {
+			if (7 <= version && version <= 0xC)
+				fixVersion12(i);
+
+			AnimationChannel c = channels.get(i);
 			c.fixVersion(version);
 		}
+		if (version < 0xC) {
+			for (AnimationEvent event : eventList)
+				event.fixVersion(version);
+		}
+	}
+
+	// version 0xC fixes blendGroup in Infocomponents;
+	public void fixVersion12(int index) {
+		AnimationChannel channel = channels.get(index);
+		boolean hasEvents = false;
+		for (AnimationComponentData comp : channel.components) {
+			if (comp.getType() == InfoComponent.TYPE) {
+				for (int j = 0; j < channel.keyframeCount; ++j) {
+					InfoComponent k = (InfoComponent) comp.keyframes.get(j);
+					if (k.eventCount != 0) {
+						hasEvents = true;
+						break;
+					}
+				}
+				if ((channel.bindFlags & AnimationChannel.BIND_FLAG_EVENT) != 0 && hasEvents) {
+					channel.bindFlags &= ~AnimationChannel.BIND_FLAG_EVENT;
+					if (index != 0) {
+						for (int x = 0; x < index; x++) {
+							AnimationChannel c = channels.get(x);
+							if (channel.primaryContext.flags == c.primaryContext.flags &&
+								channel.primaryContext.id == c.primaryContext.id) {
+								int blendGroup = getBlendGroup(c);
+								if (blendGroup == -1) changeBlendGroup(channel);
+								else setBlendGroup(channel, blendGroup);
+							}
+						}
+					}
+					else changeBlendGroup(channel);
+				}
+				else changeBlendGroup(channel);
+			}
+		}
+	}
+	
+	private int getBlendGroup(AnimationChannel channel) {
+		return (channel.bindFlags & 0x00FF0000) >> 16;
+	}
+	private void setBlendGroup(AnimationChannel channel, int blendGroup) {
+		blendGroup &= 0xFF;
+		channel.bindFlags = (channel.bindFlags & ~0x00FF0000) | (blendGroup << 16);
+	}
+	private void changeBlendGroup(AnimationChannel channel) {
+		int a = getBlendGroup(channel);
+		a = ++iBlendGroup;
+		setBlendGroup(channel, a);
 	}
 	
 	public void write(StreamWriter stream, String path, int id) throws IOException {
@@ -132,11 +191,11 @@ public class SPAnimation {
 		stream.writeLEInt(VERSION);
 		
 		if (path.length() > MAX_PATH) {
-			throw new IOException("Path cannot be longer than 256 characters.");
+			throw new IOException("Path cannot be longer than 260 characters.");
 		}
 		stream.writeString(path, StringEncoding.ASCII);
 		stream.writePadding(MAX_PATH - path.length());
-		stream.writeLEInt(0);
+		//stream.writeLEInt(0);
 		// We are at offset 110h
 		stream.writeLEInt(id);
 		stream.writePadding(8);
