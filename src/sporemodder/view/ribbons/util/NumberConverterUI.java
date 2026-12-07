@@ -27,8 +27,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import sporemodder.UIManager;
 import sporemodder.view.Controller;
-import sporemodder.util.DataTime;
-import sporemodder.util.DataTime.DataTimeType;
+import sporemodder.util.DateTime;
+import sporemodder.util.DateTime.DateTimeType;
 
 public class NumberConverterUI implements Controller {
 	
@@ -160,10 +160,10 @@ public class NumberConverterUI implements Controller {
 			return Long.toHexString(Double.doubleToRawLongBits(Double.parseDouble(input)));
 		}
 		else if (mode.equals("instanceID")) {
-			return Long.toHexString(DataTime.toLong(input, DataTimeType.INSTANCEID));
+			return Long.toHexString(DateTime.toLong(input, DateTimeType.INSTANCEID));
 		}
 		else if (mode.equals("year1")) {
-			return Long.toHexString(DataTime.toLong(input, DataTimeType.YEAR1));
+			return Long.toHexString(DateTime.toLong(input, DateTimeType.YEAR1));
 		}
 		
 		return null;
@@ -206,11 +206,11 @@ public class NumberConverterUI implements Controller {
 		}
 		else if (mode.equals("instanceID")) {
 			long num = Long.parseLong(input, 16);
-			return DataTime.toDateTime(num, DataTimeType.INSTANCEID);
+			return DateTime.toDateTime(num, DateTimeType.INSTANCEID);
 		}
 		else if (mode.equals("year1")) {
 			long num = Long.parseLong(input, 16);
-			return DataTime.toDateTime(num, DataTimeType.YEAR1);
+			return DateTime.toDateTime(num, DateTimeType.YEAR1);
 		}
 		
 		return null;
