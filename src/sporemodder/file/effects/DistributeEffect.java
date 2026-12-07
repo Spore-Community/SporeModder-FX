@@ -87,6 +87,7 @@ public class DistributeEffect extends EffectComponent {
 	public int flags;
 	public int density = 1;
 	public EffectComponent component;
+	public int componentIndex;
 	public int start;
 	public byte sourceType;  // byte
 	public float sourceScale = 1.0f;
@@ -192,9 +193,9 @@ public class DistributeEffect extends EffectComponent {
 		
 		flags = in.readInt();
 		density = in.readInt();
-		int componentIndex = in.readInt();
-		int componentType = in.readByte();
-		component = effectDirectory.getEffect(componentType, componentIndex);
+		componentIndex = in.readInt();
+		if (effectDirectory.getVersion() != 3)
+			component = effectDirectory.getEffect(in.readByte(), componentIndex);
 		start = in.readInt();
 		sourceType = in.readByte();
 		sourceScale = in.readFloat();
@@ -735,7 +736,7 @@ public class DistributeEffect extends EffectComponent {
 
 		@Override
 		public int getMinVersion() {
-			return 3;
+			return 1;
 		}
 
 		@Override
@@ -764,6 +765,16 @@ public class DistributeEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		if (componentIndex == -1 && (flags & FLAGS_ATTACH) != 0) flags &= ~FLAGS_ATTACH;
+		component = componentIndex == -1 ? null : effectDirectory.getEffect(VisualEffect.TYPE_CODE, componentIndex);
+		for (Surface s : surfaces) {
+			s.collideEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, s.collideEffectIndex);
+			s.deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, s.deathEffectIndex);
+		}
+	}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

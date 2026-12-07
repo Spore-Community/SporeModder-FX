@@ -268,6 +268,9 @@ public class TextEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

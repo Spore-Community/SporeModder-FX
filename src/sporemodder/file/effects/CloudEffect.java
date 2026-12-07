@@ -1381,6 +1381,14 @@ public class CloudEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		for (Surface s : surfaces) {
+			s.collideEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, s.collideEffectIndex);
+			s.deathEffect = effectDirectory.getEffect(VisualEffect.TYPE_CODE, s.deathEffectIndex);
+		}
+	}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

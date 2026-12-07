@@ -102,6 +102,9 @@ public class SplitControllerEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

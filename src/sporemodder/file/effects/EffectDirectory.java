@@ -58,6 +58,7 @@ public class EffectDirectory {
 	private static final int MAX_RESOURCECODE = 0x16;
 	
 	private static final int SUPPORTED_VERSION = 4;
+	private static final int F08_CSA_VERSION = 3;
 	
 	/* particle	0x1 *
 	 * metaParticle	0x2
@@ -128,6 +129,9 @@ public class EffectDirectory {
 		addFactory(MixEventEffect.FACTORY);
 		
 		addFactory(TextEffect.FACTORY);
+		addFactory(LabsBeamEffect.FACTORY);
+		addFactory(LabsModelEffect.FACTORY);
+		addFactory(LabsCreatureEffect.FACTORY);
 	}
 	
 	private static final EffectResourceFactory[] resourceFactories = new EffectResourceFactory[MAX_RESOURCECODE];
@@ -353,9 +357,13 @@ public class EffectDirectory {
 	
 	public void read(StreamReader stream) throws IOException {
 		version = stream.readShort();
-		if (version != SUPPORTED_VERSION) {
+		if (version != SUPPORTED_VERSION && version != F08_CSA_VERSION) {
 			throw new IOException("Unsupported EFFDIR version " + version);
 		}
+
+		// third version doesn't contains buffer of each compoentns, resources and visual effects,
+		// which is forced to create the component during file reading
+		boolean isSupportedVersion = version == SUPPORTED_VERSION;
 		
 		// 1. Normal components
 		// 2. Resources
@@ -366,17 +374,18 @@ public class EffectDirectory {
 		// Since some components/resources might use other components/resources that have not been read yet,
 		// we will do a first pass to create all the elements and a second to read them
 		
-		long[] componentOffsets = new long[factories.length];
+		long[] componentOffsets = isSupportedVersion ? new long[factories.length] : null;
 		
 		// -- NORMAL COMPONENTS -- //
 		int type;
 		while ((type = stream.readShort()) != -1) {
 			int version = stream.readShort();
-			int size = stream.readInt();
-			long offset = stream.getFilePointer();
+			int size = 		isSupportedVersion ? stream.readInt() : 0;
+			long offset = 	isSupportedVersion ? stream.getFilePointer() : 0;
 			int count = stream.readInt();
 			
-			componentOffsets[type] = offset + 4;
+			if (isSupportedVersion)
+				componentOffsets[type] = offset + 4;
 			
 			if (type < factories.length && factories[type] != null &&
 					version >= factories[type].getMinVersion() && version <= factories[type].getMaxVersion()) {
@@ -388,6 +397,8 @@ public class EffectDirectory {
 				for (int i = 0; i < count; ++i) {
 					EffectComponent component = factories[type].create(this, version);
 					component.setName(keyword + '-' + Integer.toString(i));
+					if (!isSupportedVersion)
+						component.read(stream);
 					list.add(component);
 				}
 			}
@@ -395,19 +406,21 @@ public class EffectDirectory {
 				System.err.println("0x" + Integer.toHexString(type) + " UNSUPPORTED effect version " + version + ": " + offset);
 			}
 			
-			stream.seek(offset + size);
+			if (isSupportedVersion)
+				stream.seek(offset + size);
 		}
 		
-		long[] resourceOffsets = new long[resourceFactories.length];
+		long[] resourceOffsets = isSupportedVersion ? new long[resourceFactories.length] : null;
 		
 		// -- RESOURCES -- //
 		while ((type = stream.readShort()) != -1) {
 			int version = stream.readShort();
-			int size = stream.readInt();
-			long offset = stream.getFilePointer();
+			int size = 		isSupportedVersion ? stream.readInt() : 0;
+			long offset = 	isSupportedVersion ? stream.getFilePointer() : 0;
 			int count = stream.readInt();
 			
-			resourceOffsets[type] = offset + 4;
+			if (isSupportedVersion)
+				resourceOffsets[type] = offset + 4;
 			
 			List<EffectResource> list = new ArrayList<EffectResource>(count);
 			resources.set(type, list);
@@ -417,54 +430,77 @@ public class EffectDirectory {
 				if (resource instanceof SplitterResource) {
 					((SplitterResource)resource).name = resourceFactories[type].getKeyword() + '-' + Integer.toString(i);
 				}
+				if (!isSupportedVersion)
+					resource.read(stream);
 				list.add(resource);
 			}
 			
-			stream.seek(offset + size);
+			if (isSupportedVersion)
+				stream.seek(offset + size);
 		}
 		
 		// -- VISUAL EFFECTS -- //
 		int version = stream.readShort();
 		int count = stream.readInt();
-		componentOffsets[VisualEffect.TYPE_CODE] = stream.getFilePointer();
+		if (isSupportedVersion)
+			componentOffsets[VisualEffect.TYPE_CODE] = stream.getFilePointer();
 		
 		List<EffectComponent> effectsList = new ArrayList<EffectComponent>(count);
 		components.set(VisualEffect.TYPE_CODE, effectsList);
 		for (int i = 0; i < count; ++i) {
 			EffectComponent component = factories[VisualEffect.TYPE_CODE].create(this, version);
+			if (!isSupportedVersion)
+				component.read(stream);
 			effectsList.add(component);
 		}
 		
-		// Now read all the elements
-		for (int i = 1; i < componentOffsets.length; ++i) {
-			List<EffectComponent> list = components.get(i);
-			if (list != null) {
-				
-				stream.seek(componentOffsets[i]);
-				for (EffectComponent obj : list) {
-					fileOffsets.put(obj, stream.getFilePointer());
-					obj.read(stream);
+		if (isSupportedVersion) {
+			// Now read all the elements
+			for (int i = 1; i < componentOffsets.length; ++i) {
+				List<EffectComponent> list = components.get(i);
+				if (list != null) {
+					
+					stream.seek(componentOffsets[i]);
+					for (EffectComponent obj : list) {
+						fileOffsets.put(obj, stream.getFilePointer());
+						obj.read(stream);
+					}
 				}
 			}
-		}
-		for (int i = 0; i < resourceOffsets.length; ++i) {
-			List<EffectResource> list = resources.get(i);
-			if (list != null) {
-				stream.seek(resourceOffsets[i]);
-				for (EffectResource obj : list) {
-					fileOffsets.put(obj, stream.getFilePointer());
-					obj.read(stream);
+			for (int i = 0; i < resourceOffsets.length; ++i) {
+				List<EffectResource> list = resources.get(i);
+				if (list != null) {
+					stream.seek(resourceOffsets[i]);
+					for (EffectResource obj : list) {
+						fileOffsets.put(obj, stream.getFilePointer());
+						obj.read(stream);
+					}
 				}
 			}
+			
+			// Visual effects must be read last, because after them come the exports
+			stream.seek(componentOffsets[0]);
+			for (EffectComponent obj : effectsList) {
+				fileOffsets.put(obj, stream.getFilePointer());
+				obj.read(stream);
+			}
 		}
-		
-		// Visual effects must be read last, because after them come the exports
-		stream.seek(componentOffsets[0]);
-		for (EffectComponent obj : effectsList) {
-			fileOffsets.put(obj, stream.getFilePointer());
-			obj.read(stream);
+		else {
+			// Now add effect components to elements
+			for (int i = 1; i < MAX_TYPECODE; ++i) {
+				List<EffectComponent> list = components.get(i);
+				if (list != null) {
+					for (EffectComponent obj : list) {
+						obj.addComponentEffect();
+					}
+				}
+			}
+			
+			// Visual effects must be read last, because after them come the exports
+			for (EffectComponent obj : effectsList) {
+				obj.addComponentEffect();
+			}
 		}
-		
 		// -- EXPORTS -- //
 		Map<Integer, String> futureExportedImports = new HashMap<Integer, String>(); 
 		
@@ -517,7 +553,7 @@ public class EffectDirectory {
 	}
 	
 	public void write(StreamWriter stream) throws IOException {
-		stream.writeShort(version);
+		stream.writeShort(SUPPORTED_VERSION);
 		
 		// 1. Normal components
 		// 2. Resources
@@ -808,11 +844,16 @@ public class EffectDirectory {
 	public static <T> void copyArray(T[] dest, T[] source) {
 		for (int i = 0; i < dest.length; ++i) dest[i] = source[i];
 	}
+
+	public int getVersion() {
+		return version;
+	}
 	
 	public static void main(String[] args) throws FileNotFoundException, IOException {
 		MainApp.testInit();
 		
-		String path = "E:\\Eric\\Eclipse Projects\\SporeModder FX\\Projects\\Effects\\gameEffects_3~";
+		//String path = "E:\\Eric\\Eclipse Projects\\SporeModder FX\\Projects\\Effects\\gameEffects_3~";
+		String path = "C:\\SporeModder FX\\Projects\\EffectsProto\\test";
 		
 		for (File file : new File(path).listFiles()) {
 			if (file.getName().endsWith(".effdir")) {

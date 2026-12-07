@@ -63,6 +63,10 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 	public static final int FLAG_HAIRPRINTGEOM = 0x100;
 	public static final int FLAG_GLOSS = 0x200;
 	public static final int FLAG_PHONG = 0x400;
+
+	// Darkspore
+	public static final int FLAG_GLOSS_DS = 0x40;
+	public static final int FLAG_PHONG_DS = 0x80;
 	
 	public int diffuseColorIndex;  // 0x08
 	public final ColorRGB diffuseColor = ColorRGB.white();  // 0x0C
@@ -135,7 +139,8 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 		
 		@Override
 		public void parse(ArgScriptLine line) {
-			SkinpaintSettingsEffect effect = new SkinpaintSettingsEffect(data.getEffectDirectory(), FACTORY.getMaxVersion());
+			SkinpaintSettingsEffect effect = new SkinpaintSettingsEffect(data.getEffectDirectory(), 3);
+			effect.version = line.hasFlag("darkspore") ? FACTORY.getMaxVersion() : 3;
 			ArgScriptArguments args = new ArgScriptArguments();
 			Number value = null;
 			boolean specCleared = false;
@@ -287,7 +292,7 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 
 		@Override
 		public int getMaxVersion() {
-			return 3;
+			return 4;
 		}
 		
 		@Override
@@ -313,6 +318,9 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;
@@ -320,17 +328,36 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 	
 	@Override
 	public void read(StreamReader stream) throws IOException {
-		STRUCTURE_METADATA.read(this, stream);
+		if (version == FACTORY.getMaxVersion()) {
+			flags = stream.readInt();
+			diffuseColorIndex = stream.readInt();
+			diffuseColor.readLE(stream);
+			stream.readLEFloats(specBump);
+			gloss = stream.readFloat();
+			phong = stream.readFloat();
+			partBumpScale = stream.readFloat();
+			partSpecScale = stream.readFloat(); 
+		} else STRUCTURE_METADATA.read(this, stream);
 	}
 
 	@Override
 	public void write(StreamWriter stream) throws IOException {
-		STRUCTURE_METADATA.write(this, stream);
+		if (version == FACTORY.getMaxVersion()) {
+			stream.writeInt(flags);
+			stream.writeInt(diffuseColorIndex);
+			diffuseColor.writeLE(stream);
+			stream.writeLEFloats(specBump);
+			stream.writeFloat(gloss);
+			stream.writeFloat(phong);
+			stream.writeFloat(partBumpScale);
+			stream.writeFloat(partSpecScale);
+		} else STRUCTURE_METADATA.write(this, stream);
 	}
 
 	@Override
 	public void toArgScript(ArgScriptWriter writer) {
 		writer.command(KEYWORD);
+		writer.flag("darkspore", version == FACTORY.getMaxVersion());
 		
 		if ((flags & FLAG_DIFFUSE) == FLAG_DIFFUSE) {
 			writer.option("diffuse");
@@ -344,15 +371,20 @@ public class SkinpaintSettingsEffect extends EffectComponent {
 			if ((flags & FLAG_BUMP) == FLAG_BUMP) writer.option("bump").floats(specBump[2]);
 			if ((flags & FLAG_SPECEXP) == FLAG_SPECEXP) writer.option("exponent").floats(specBump[1] * 60.0f);
 		}
-		if ((flags & FLAG_GLOSS) == FLAG_GLOSS) writer.option("gloss").floats(gloss);
-		if ((flags & FLAG_PHONG) == FLAG_PHONG) writer.option("phong").floats(phong);
+		if (version == FACTORY.getMaxVersion()) {
+			if ((flags & FLAG_GLOSS_DS) == FLAG_GLOSS_DS) writer.option("gloss").floats(gloss);
+			if ((flags & FLAG_PHONG_DS) == FLAG_PHONG_DS) writer.option("phong").floats(phong);
+		} else {
+			if ((flags & FLAG_GLOSS) == FLAG_GLOSS) writer.option("gloss").floats(gloss);
+			if ((flags & FLAG_PHONG) == FLAG_PHONG) writer.option("phong").floats(phong);
+		}
 		if ((flags & FLAG_PARTBUMPSCALE) == FLAG_PARTBUMPSCALE) writer.option("partBumpScale").floats(partBumpScale);
 		if ((flags & FLAG_PARTSPECSCALE) == FLAG_PARTSPECSCALE) writer.option("partSpecScale").floats(partSpecScale);
-		if ((flags & FLAG_HAIR) == FLAG_HAIR) {
+		if (version != FACTORY.getMaxVersion() && (flags & FLAG_HAIR) == FLAG_HAIR) {
 			writer.option("hair").floats(field_38, (float)Math.toDegrees(field_34), field_3C,
 					field_40, field_44, field_48, field_4C, field_50).ints(field_54 ? 1 : 0);
 		}
-		if ((flags & FLAG_HAIRTEXTURE) == FLAG_HAIRTEXTURE) writer.option("hairTexture").arguments(hairTexture);
-		if ((flags & FLAG_HAIRPRINTGEOM) == FLAG_HAIRPRINTGEOM) writer.option("hairPrintGeom").arguments(hairPrintGeom);
+		if (version != FACTORY.getMaxVersion() && (flags & FLAG_HAIRTEXTURE) == FLAG_HAIRTEXTURE) writer.option("hairTexture").arguments(hairTexture);
+		if (version != FACTORY.getMaxVersion() && (flags & FLAG_HAIRPRINTGEOM) == FLAG_HAIRPRINTGEOM) writer.option("hairPrintGeom").arguments(hairPrintGeom);
 	}
 }

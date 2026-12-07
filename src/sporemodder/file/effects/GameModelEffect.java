@@ -130,6 +130,7 @@ public class GameModelEffect extends EffectComponent {
 	
 	public static class ModelSplitter {
 		public EffectResource splitterKernel;
+		public int splitterKernelIdx;
 		public int splitType;  // byte
 		public int preference;  // byte
 		
@@ -145,6 +146,7 @@ public class GameModelEffect extends EffectComponent {
 	public static class ModelSplit {
 		public int type;  // byte
 		public EffectComponent splitter;  // can point to a metaParticle too
+		public int splitterInedx;
 		public final Transform transform = new Transform();
 		public final List<Integer> splitterIndices = new ArrayList<Integer>();  // it does something weird to it
 		public final float[] origin = new float[3];
@@ -229,7 +231,9 @@ public class GameModelEffect extends EffectComponent {
 		count = in.readInt();
 		for (int i = 0; i < count; i++) {
 			ModelSplitter object = new ModelSplitter();
-			object.splitterKernel = effectDirectory.getResource(SplitterResource.TYPE_CODE, in.readInt());
+			object.splitterKernelIdx = in.readInt();
+			if (effectDirectory.getVersion() != 3)
+				object.splitterKernel = effectDirectory.getResource(SplitterResource.TYPE_CODE, object.splitterKernelIdx);
 			object.splitType = in.readByte();
 			object.preference = in.readByte();
 			
@@ -241,11 +245,13 @@ public class GameModelEffect extends EffectComponent {
 			ModelSplit object = new ModelSplit();
 			
 			object.type = in.readByte();
-			int index = in.readInt();
-			if (object.type == SPLIT_CONTROL) {
-				object.splitter = effectDirectory.getEffect(MetaParticleEffect.TYPE_CODE, index);
-			} else {
-				object.splitter = null;
+			object.splitterInedx = in.readInt();
+			if (effectDirectory.getVersion() != 3) {
+				if (object.type == SPLIT_CONTROL) {
+					object.splitter = effectDirectory.getEffect(MetaParticleEffect.TYPE_CODE, object.splitterInedx);
+				} else {
+					object.splitter = null;
+				}
 			}
 			
 			object.transform.read(in);
@@ -636,6 +642,21 @@ public class GameModelEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		for (ModelSplitter s : splitters) {
+			s.splitterKernel = effectDirectory.getResource(SplitterResource.TYPE_CODE, s.splitterKernelIdx);
+		}
+		
+		for (ModelSplit s : splits) {
+			if (s.type == SPLIT_CONTROL) {
+				s.splitter = effectDirectory.getEffect(MetaParticleEffect.TYPE_CODE, s.splitterInedx);
+			} else {
+				s.splitter = null;
+			}
+		}
+	}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

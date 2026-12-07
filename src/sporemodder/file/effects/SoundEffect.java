@@ -63,6 +63,9 @@ public class SoundEffect extends EffectComponent {
 	public float length;
 	public float volume;
 	
+	@Override 
+	public void addComponentEffect() {}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

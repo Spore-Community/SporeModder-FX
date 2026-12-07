@@ -34,9 +34,11 @@ import sporemodder.file.argscript.ArgScriptLine;
 import sporemodder.file.argscript.ArgScriptParser;
 import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.argscript.ArgScriptWriter;
+import sporemodder.file.filestructures.Stream;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
 import sporemodder.file.filestructures.Structure;
+import sporemodder.file.filestructures.StructureCondition;
 import sporemodder.file.filestructures.StructureEndian;
 import sporemodder.file.filestructures.StructureLength;
 import sporemodder.file.filestructures.metadata.StructureMetadata;
@@ -139,6 +141,7 @@ public class ScreenEffect extends EffectComponent {
 		ENUM_MODE.add(8, "user3");
 		ENUM_MODE.add(9, "user4");
 		ENUM_MODE.add(10, "filterChain");
+		ENUM_MODE.add(-1, "filterChain");	// from F08 build: '01d6d810' kModeEnums
 	}
 	
 	public byte mode;
@@ -151,7 +154,7 @@ public class ScreenEffect extends EffectComponent {
 	public float falloff;
 	public float distanceBase;
 	public final ResourceID texture = new ResourceID();
-	public short layer;
+	@StructureCondition("isVersion4") public short layer;
 	@StructureLength.Value(32) public final List<ScreenFilter> filters = new ArrayList<ScreenFilter>();
 	@StructureLength.Value(32) public final List<TemporaryFilterBuffer> filterBuffers = new ArrayList<TemporaryFilterBuffer>();
 	@StructureLength.Value(32) public final List<Float> paramsFloat = new ArrayList<Float>();
@@ -676,9 +679,24 @@ public class ScreenEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {
+		// filters params fix
+		for (ScreenFilter f : filters) {
+			if (f.parameters.size() == 0x11) {
+				byte a = 0;
+				f.parameters.add(a);
+			}
+		}
+	}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;
+	}
+
+	boolean isVersion4(String fieldName, Stream stream) {
+		return effectDirectory.getVersion() == 4;
 	}
 	
 	@Override

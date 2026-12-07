@@ -99,6 +99,7 @@ public class VisualEffectBlock {
 	public float timeScale = 1.0f;
 	@StructureFieldMethod(read="readComponent", write="writeComponent")
 	public EffectComponent component;
+	@StructureIgnore public int blockIndex;
 	
 	@StructureIgnore private final EffectDirectory effectDirectory; 
 	
@@ -154,7 +155,9 @@ public class VisualEffectBlock {
 	
 	@SuppressWarnings("unused")
 	private void readComponent(String fieldName, StreamReader in) throws IOException {
-		component = effectDirectory.getEffect(blockType, in.readInt());
+		blockIndex = in.readInt();
+		if (effectDirectory.getVersion() != 3)
+			component = effectDirectory.getEffect(blockType, blockIndex);
 	}
 	
 	@SuppressWarnings("unused")

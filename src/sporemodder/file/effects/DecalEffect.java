@@ -334,6 +334,9 @@ public class DecalEffect extends EffectComponent {
 		}
 	}
 
+	@Override 
+	public void addComponentEffect() {}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return FACTORY;

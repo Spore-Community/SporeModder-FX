@@ -33,6 +33,9 @@ public class ImportEffect extends EffectComponent {
 		super(effectDirectory, 0);
 	}
 
+	@Override 
+	public void addComponentEffect() {}
+	
 	@Override
 	public EffectComponentFactory getFactory() {
 		return null;
