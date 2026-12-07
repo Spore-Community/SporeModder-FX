@@ -76,6 +76,7 @@ import sporemodder.view.editors.XmlEditorFactory;
 import sporemodder.view.syntax.HlslSyntax;
 import sporemodder.view.syntax.SyntaxFormatFactory;
 import sporemodder.view.syntax.XmlSyntax;
+import sporemodder.view.editors.CityMusicPlannerEditor;
 
 /**
  * This class keeps track of all the supported file editors (such as text editor, texture viewer,...),
@@ -167,6 +168,7 @@ public class EditorManager extends AbstractManager implements UIUpdateListener {
 		editorFactories.add(new GMDLModelViewer.Factory());
 		editorFactories.add(new PfxEditorFactory());
 		editorFactories.add(new PropEditorFactory());
+		editorFactories.add(new CityMusicPlannerEditor.Factory());
 		
 		// Default syntax highlighting
 		//TODO add more here!
