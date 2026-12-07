@@ -14,6 +14,7 @@ import sporemodder.file.ResourceKey;
 import sporemodder.file.argscript.ArgScriptStream;
 import sporemodder.file.dbpf.DBPFPacker;
 import sporemodder.file.filestructures.FileStream;
+import sporemodder.file.filestructures.Stream.StringEncoding;
 import sporemodder.file.filestructures.StreamReader;
 import sporemodder.file.filestructures.StreamWriter;
 import sporemodder.util.ProjectItem;
@@ -24,6 +25,16 @@ public class GaitConverter implements Converter {
 	private static String extension = null;
 	
 	private boolean decode(StreamReader stream, File outputFile) throws Exception {
+		if (stream.readLEInt() == 0x73726576) {	// 'vers' in little endian
+			try (PrintWriter out = new PrintWriter(outputFile)) {
+				stream.seek(0);
+				String sStreamLength 	= Long.toString(stream.length());
+				int iStreamLength 		= Integer.parseInt(sStreamLength);
+				out.println(stream.readString(StringEncoding.ASCII, iStreamLength));
+			}
+			return true;
+		} stream.seek(0);
+
 		GaitFile gait = new GaitFile();
 		gait.read(stream);
 		

@@ -30,9 +30,7 @@ public class GaitPathData {
 			tanFl[0] = in.readByte();
 			tanFl[1] = in.readByte();
 			herFl = in.readLEShort();
-			if (in.readLEInt() != 0xCDCDCDCD) {
-				throw new IOException("GAIT Error: 4th spline param is not 0, file offset: " + in.getFilePointer());
-			}
+			in.skip(4);
 		}
 		
 		public void write(StreamWriter out) throws IOException
@@ -128,11 +126,12 @@ public class GaitPathData {
 	public final List<GaitPathRotKey> rotKeys = new ArrayList<>();
 	public final List<GaitPathBndKey> bndKeys = new ArrayList<>();
 	
-	public void read(StreamReader in) throws IOException
+	public void read(StreamReader in, boolean readBndKeys) throws IOException
 	{
 		int numPosKeys = in.readLEInt();
 		int numRotKeys = in.readLEInt();
 		int numBndKeys = in.readLEInt();
+		if (!readBndKeys) numBndKeys = 0;
 		
 		for (int i = 0; i < numPosKeys; i++) {
 			GaitPathPosKey key = new GaitPathPosKey();
@@ -153,7 +152,7 @@ public class GaitPathData {
 		}
 	}
 	
-	public void write(StreamWriter out) throws IOException
+	public void write(StreamWriter out, boolean readBndKeys) throws IOException
 	{
 		out.writeLEInt(posKeys.size());
 		out.writeLEInt(rotKeys.size());
@@ -161,7 +160,7 @@ public class GaitPathData {
 		
 		for (GaitPathPosKey key : posKeys) key.write(out);
 		for (GaitPathRotKey key : rotKeys) key.write(out);
-		for (GaitPathBndKey key : bndKeys) key.write(out);
+		if (readBndKeys) for (GaitPathBndKey key : bndKeys) key.write(out);
 	}
 	
 	private static void splineParamsToArgScript(ArgScriptWriter writer, GaitSplineParams ... params) {
