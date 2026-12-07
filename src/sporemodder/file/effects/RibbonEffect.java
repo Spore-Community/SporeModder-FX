@@ -376,8 +376,14 @@ public class RibbonEffect extends EffectComponent {
 			}));
 			
 			this.addParser("animUV", ArgScriptParser.create((parser, line) -> {
-				if (line.getArguments(args, 1)) {
-					effect.slipUVSpeed = Optional.ofNullable(stream.parseFloat(args, 0)).orElse(0f);
+				if (effect.version != FACTORY.getMaxVersion()) {
+					if (line.getArguments(args, 1)) {
+						effect.slipUVSpeed = Optional.ofNullable(stream.parseFloat(args, 0)).orElse(0f);
+					}
+				} else {
+					if (line.getArguments(args, 1)) {
+						effect.animUV = Optional.ofNullable(stream.parseFloat(args, 0)).orElse(0f);
+					}
 				}
 			}));
 			
