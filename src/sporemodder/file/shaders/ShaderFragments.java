@@ -35,6 +35,7 @@ import sporemodder.file.dbpf.DBPFPacker;
 public class ShaderFragments {
 	private static final int SHADER_COUNT = 255;
 	private static final int DS_SHADER_COUNT = 1023;
+	private static int count = SHADER_COUNT;
 	
 	public final List<VertexShaderFragment> vertexFragments = new ArrayList<>();
 	public final List<PixelShaderFragment> pixelFragments = new ArrayList<>();
@@ -58,7 +59,7 @@ public class ShaderFragments {
 	public void read(StreamReader in, Map<String, Integer> vsMap, Map<String, Integer> psMap) throws IOException {
 		version = in.readInt();
 		
-		int count = SHADER_COUNT;
+		count = SHADER_COUNT;
 		for (int i = 0; i < count; i++) {
 			
 			VertexShaderFragment shader = new VertexShaderFragment();
@@ -296,5 +297,9 @@ public class ShaderFragments {
 			shaders.read(stream, null, null);
 			return shaders;
 		}
+	}
+
+	public static int GetFragmentsCount() {
+		return count;
 	}
 }

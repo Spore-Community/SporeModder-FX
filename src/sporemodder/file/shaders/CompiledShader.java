@@ -50,8 +50,8 @@ public class CompiledShader {
 	}
 	
 	public void read(StreamReader in, int version) throws IOException {
-		in.readUBytes(fragmentIndices);
-		//in.readUShorts(fragmentIndices);
+		if (ShaderFragments.GetFragmentsCount() == 255) in.readUBytes(fragmentIndices);
+		else in.readUShorts(fragmentIndices);
 		
 		data = new byte[in.readInt()];
 		in.read(data);
@@ -60,15 +60,13 @@ public class CompiledShader {
 		for (int i = 0; i < count; i++) {
 			ShaderDataUniform uniform = new ShaderDataUniform();
 			uniform.read(in, false);
-			if (version < 7) dataUniforms.add(uniform);
+			dataUniforms.add(uniform);
 		}
 		
-		if (version > 6) {
-			for (int i = 0; i < count; ++i) {
-				startRegisters.add(in.readInt());
-			}
-			dataFlags = in.readInt();
+		for (int i = 0; i < count; ++i) {
+			startRegisters.add(in.readInt());
 		}
+		if (version > 6) dataFlags = in.readInt();
 	}
 	
 	public void write(StreamWriter out) throws IOException {

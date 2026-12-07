@@ -90,46 +90,10 @@ public class ShaderFragmentSelector {
 			case CHECK_DATA_EQUAL:			writer.option("compareData").arguments(ShaderData.getName(data[0]), data[1]); break;
 			case CHECK_SAMPLER:				writer.option("hasSampler").ints(data[0]); break;
 			case CHECK_SWITCH_VERTEX_BONES:	writer.option("switchVertexBones"); break;
-			case CHECK_APP_FLAGS:			writer.option("appFlags").ints(data[0], data[1]/*(data[1] << 16) | data[0]*/); break;	// one int instead of two shorts?
+			case CHECK_APP_FLAGS:			writer.option("appFlags").arguments("0x" + Integer.toHexString((data[1] << 16) | data[0])); break;
+			case 13:						writer.option("unk13").ints(data[0]); break;
 			default: if (checkType != 0) 	throw new UnsupportedOperationException("Illegal operator " + checkType); break;
 		}
-
-		/*if (checkType == CHECK_DATA) {
-			writer.option("hasData").arguments(ShaderData.getName(data[0]));
-		}
-		else if (checkType == CHECK_OBJECT_TYPE_COLOR) {
-			writer.option("objectTypeColor").ints(data[0]);
-		}
-		else if (checkType == CHECK_NUM_WEIGHTS) {
-			writer.option("numWeights").ints(data[0]);
-		}
-		else if (checkType == CHECK_ADD_DATA) {
-			writer.option("array").arguments(ShaderData.getName(data[0]));
-		}
-		else if (checkType == CHECK_ADD_DATA_2) {
-			writer.option("array").arguments(ShaderData.getName(data[0]), ShaderData.getName(data[1]));
-		}
-		else if (checkType == CHECK_ADD_DATA_3) {
-			writer.option("array").arguments(ShaderData.getName(data[0]));
-		}
-		else if (checkType == CHECK_DATA_2) {
-			writer.option("hasData").arguments(ShaderData.getName(data[0]), ShaderData.getName(data[1]));
-		}
-
-@@ -91,12 +124,15 @@ public class ShaderFragmentSelector {
-		else if (checkType == CHECK_SAMPLER) {
-			writer.option("hasSampler").ints(data[0]);
-		}
-		else if (checkType == CHECK_SWITCH_VERTEX_BONES) {
-			writer.option("switchVertexBones");
-		}
-		else if (checkType == 12) {
-			writer.option("unk12").ints(data[0], data[1]);
-		}
-		else if (checkType != 0) {
-			throw new UnsupportedOperationException("Illegal operator " + checkType);
-		}
-		}*/
 		
 		if (vertexUsageFlags != 0) {
 			writer.option("elements");
@@ -208,26 +172,31 @@ public class ShaderFragmentSelector {
 				data[0] = value.shortValue();
 			}
 		}
+		else if (line.hasFlag("switchVertexBones")) {
+			checkType = CHECK_SWITCH_VERTEX_BONES;
+		}
+		else if (!line.hasFlag("switchVertexBones") &&
+		line.getOptionArguments(args, "appFlags", 1)) {
+			checkType = CHECK_APP_FLAGS;
+			Integer value;
+			if ((value = args.getStream().parseInt(args, 0)) != null) {
+				data[0] = (short)(value >> 16);
+				data[1] = value.shortValue();
+			}
+		}
+		else if (line.getOptionArguments(args, "unk13", 1)) {
+			checkType = 13;
+			Integer value;
+			if ((value = args.getStream().parseInt(args, 0)) != null) {
+				data[0] = value.shortValue();
+			}
+		}
 		
 		if (line.getOptionArguments(args, "elements", 1, 32)) {
 			vertexUsageFlags = 0;
 			for (int i = 0; i < args.size(); ++i) {
 				int x = VertexShaderFragment.InputEnum.get(args, i);
 				if (x != -1) vertexUsageFlags |= 1 << x;
-			}
-		}
-		
-		if (line.hasFlag("switchVertexBones")) {
-			checkType = CHECK_SWITCH_VERTEX_BONES;
-		}
-		else if (line.getOptionArguments(args, "appFlags", 2)) {
-			checkType = CHECK_APP_FLAGS;
-			Integer value;
-			if ((value = args.getStream().parseInt(args, 0)) != null) {
-				data[0] = value.shortValue();
-			}
-			if ((value = args.getStream().parseInt(args, 1)) != null) {
-				data[1] = value.shortValue();
 			}
 		}
 	}
@@ -255,8 +224,7 @@ public class ShaderFragmentSelector {
 		flags = in.readInt();
 		field_18 = in.readByte();
 		
-		fragmentIndex = in.readUByte();
-		//fragmentIndex = in.readUShort();
+		fragmentIndex = (ShaderFragments.GetFragmentsCount() == 255) ? in.readUByte() : in.readUShort();
 	}
 	
 	public void write(StreamWriter stream) throws IOException {
